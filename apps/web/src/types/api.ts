@@ -119,9 +119,35 @@ export const apiEnvelopeSchema = <T extends z.ZodTypeAny>(data: T) =>
     requestId: z.string().optional()
   });
 
+export const adminContributorSchema = z.object({
+  id: z.string(),
+  display_name: z.string(),
+  public_alias: z.string().nullable(),
+  privacy_mode: z.enum(["full_name", "alias", "anonymous"])
+});
+
+export const apiErrorSchema = z.object({
+  success: z.literal(false),
+  error: z.object({ code: z.string().optional(), message: z.string().optional() }),
+  requestId: z.string().optional()
+});
+
 export type Fund = z.infer<typeof fundSchema>;
 export type Transaction = z.infer<typeof transactionSchema>;
 export type Contributor = z.infer<typeof contributorSchema>;
 export type Announcement = z.infer<typeof announcementSchema>;
 export type Milestone = z.infer<typeof milestoneSchema>;
 export type Setting = z.infer<typeof settingSchema>;
+export type AdminContributor = z.infer<typeof adminContributorSchema>;
+
+export interface NewTransactionInput {
+  fund_id: string;
+  type: z.infer<typeof transactionTypeSchema>;
+  transaction_date: string;
+  amount_lak: number;
+  contributor_id?: string;
+  payment_method?: "cash" | "bank_transfer" | "qr" | "other";
+  public_reference?: string;
+  note_public?: string;
+  note_private?: string;
+}

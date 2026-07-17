@@ -1,4 +1,47 @@
 var TransactionService = (function () {
+  var TRANSACTION_TYPES = ["contribution", "withdrawal", "expense", "adjustment", "refund"];
+  var PAYMENT_METHODS = ["cash", "bank_transfer", "qr", "other"];
+
+  function createTransaction(body, adminEmail) {
+    body = body || {};
+    var fundId = Validation.requireFundId(body.fund_id);
+    var fund = FundService.findAccessibleFundById(fundId);
+    if (fund.status === "archived") {
+      throw Validation.appError("FUND_ARCHIVED", "This fund is archived and cannot receive new records.");
+    }
+
+    var type = Validation.requireEnum(body.type, TRANSACTION_TYPES, "type");
+    var transactionDate = Validation.requireDateStrict(body.transaction_date, "transaction_date");
+    var amount = Validation.requireAmount(body.amount_lak, "amount_lak");
+    var paymentMethod = body.payment_method ? Validation.requireEnum(body.payment_method, PAYMENT_METHODS, "payment_method") : "";
+
+    var now = new Date().toISOString();
+    var row = {
+      id: "TX-" + Utilities.getUuid().slice(0, 8).toUpperCase(),
+      fund_id: fundId,
+      transaction_date: transactionDate,
+      type: type,
+      amount_lak: amount,
+      contributor_id: body.contributor_id ? String(body.contributor_id) : "",
+      public_display_name: "",
+      payment_method: paymentMethod,
+      public_reference: body.public_reference ? String(body.public_reference) : "",
+      note_public: body.note_public ? String(body.note_public) : "",
+      note_private: body.note_private ? String(body.note_private) : "",
+      status: "confirmed",
+      related_transaction_id: body.related_transaction_id ? String(body.related_transaction_id) : "",
+      receipt_url: "",
+      created_by: adminEmail,
+      created_at: now,
+      updated_at: now
+    };
+
+    SheetRepository.appendRow("transactions", row);
+    Config.bumpDataVersion();
+
+    return Serializer.publicTransaction(row, Serializer.contributorMap());
+  }
+
   function listTransactions(params) {
     params = params || {};
     var fundId = Validation.requireFundId(params.fundId);
@@ -27,5 +70,5 @@ var TransactionService = (function () {
     return results.slice(pagination.offset, pagination.offset + pagination.limit);
   }
 
-  return { listTransactions: listTransactions };
+  return { listTransactions: listTransactions, createTransaction: createTransaction };
 })();

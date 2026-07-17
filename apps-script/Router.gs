@@ -1,7 +1,8 @@
 var Router = (function () {
   function cached(action, params, producer) {
     var seconds = Config.getCacheSeconds(action);
-    var data = AppCache.getOrSet(action, params, seconds, producer);
+    var versionedParams = Object.assign({ __v: Config.getDataVersion() }, params);
+    var data = AppCache.getOrSet(action, versionedParams, seconds, producer);
     return { data: data, cacheSeconds: seconds };
   }
 
@@ -36,6 +37,17 @@ var Router = (function () {
     }
   };
 
+  var POST_ACTIONS = {
+    addTransaction: function (params, body) {
+      var username = AuthService.verifyAdmin(body.username, body.password);
+      return { data: TransactionService.createTransaction(body, username) };
+    },
+    listContributorsAdmin: function (params, body) {
+      AuthService.verifyAdmin(body.username, body.password);
+      return { data: AdminService.listContributors() };
+    }
+  };
+
   function route(params) {
     var action = Validation.requireString(params.action, "action");
     var handler = ACTIONS[action];
@@ -43,5 +55,12 @@ var Router = (function () {
     return handler(params);
   }
 
-  return { route: route };
+  function routePost(params, body) {
+    var action = Validation.requireString(params.action, "action");
+    var handler = POST_ACTIONS[action];
+    if (!handler) throw Validation.appError("UNSUPPORTED_ACTION", "Unsupported action: " + action);
+    return handler(params, body || {});
+  }
+
+  return { route: route, routePost: routePost };
 })();

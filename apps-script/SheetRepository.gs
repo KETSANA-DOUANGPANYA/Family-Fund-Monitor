@@ -48,5 +48,27 @@ var SheetRepository = (function () {
       });
   }
 
-  return { rows: rows };
+  function headerRow(name) {
+    var target = sheet(name);
+    return target.getRange(1, 1, 1, target.getLastColumn()).getValues()[0]
+      .map(function (header) { return String(header).trim(); });
+  }
+
+  function appendRow(name, rowObject) {
+    var headers = headerRow(name);
+    var row = headers.map(function (header) {
+      var value = rowObject[header];
+      return value === undefined || value === null ? "" : value;
+    });
+
+    var lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+    try {
+      sheet(name).appendRow(row);
+    } finally {
+      lock.releaseLock();
+    }
+  }
+
+  return { rows: rows, headerRow: headerRow, appendRow: appendRow };
 })();

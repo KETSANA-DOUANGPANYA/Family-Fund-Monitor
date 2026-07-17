@@ -49,7 +49,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <main>{children}</main>
       <footer className="footer">
         <span>© {new Date().getFullYear()} Family Fund Monitor · ເຄື່ອງມືກວດສອບຄວາມໂປ່ງໃສເທົ່ານັ້ນ</span>
-        <span>ຂໍ້ມູນອ່ານຢ່າງດຽວ ບໍ່ຮັບເງິນຜ່ານເວັບໄຊທ໌</span>
+        <span>
+          ຂໍ້ມູນອ່ານຢ່າງດຽວ ບໍ່ຮັບເງິນຜ່ານເວັບໄຊທ໌ · <Link to="/admin">ຜູ້ດູແລລະບົບ</Link>
+        </span>
       </footer>
     </div>
   );
