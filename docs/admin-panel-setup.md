@@ -31,7 +31,21 @@ Apps Script **Script Properties**, which never touches git, GitHub, or the publi
 That's the same place `SPREADSHEET_ID` already lives, so this doc follows the same
 pattern.
 
-## 1. Choose a username and password, and generate the password hash
+## 1. Set the pepper first
+
+The password hash is computed from `password + pepper` together, so the pepper has to
+exist before you can generate a valid hash.
+
+**Project Settings → Script Properties → Add script property**:
+
+| Property | Value |
+|---|---|
+| `PASSWORD_PEPPER` | any random string — mash the keyboard for 20+ characters, e.g. `xk29Lm3qP8vN5wZ1tR7cA4y`. Set once; you never type it in when logging in. |
+
+If you ever change `PASSWORD_PEPPER` later, every previously generated hash becomes
+invalid — you'd need to redo step 2 below.
+
+## 2. Choose a username and password, and generate the password hash
 
 The backend never stores your password in plain text — you generate the hash once, and
 only that hash goes into Script Properties.
@@ -48,27 +62,21 @@ only that hash goes into Script Properties.
 
 3. Temporarily edit `CHOSEN_PASSWORD` to the password you want, e.g.
    `var CHOSEN_PASSWORD = "your-chosen-password";`
-4. Select `generateAdminPasswordHash` in the function dropdown at the top of the editor
-   and click **Run**.
+4. Save, then select `generateAdminPasswordHash` in the function dropdown at the top of
+   the editor and click **Run**.
 5. Open **View → Logs** (`Ctrl+Enter` / `Cmd+Enter`) — you'll see a 64-character hex hash.
    Copy it.
 6. **Change `CHOSEN_PASSWORD` back to `""`** and save, so the real password isn't left
    sitting in the file. (It was never committed to git either way — you're only editing
    it live in the Apps Script editor.)
 
-## 2. Set the Script Properties
-
-**Project Settings → Script Properties → Add script property**, add all three:
+Now add the other two Script Properties (same **Project Settings → Script Properties**
+screen as step 1):
 
 | Property | Value |
 |---|---|
-| `ADMIN_USERNAME` | whatever username you want to log in with, e.g. `family_admin` |
-| `ADMIN_PASSWORD_HASH` | the hash you copied in step 1 |
-| `PASSWORD_PEPPER` | any random string, e.g. mash the keyboard for 20+ characters — this only needs to exist and stay the same, you never type it in when logging in |
-
-If you ever change `PASSWORD_PEPPER` after the fact, you must regenerate
-`ADMIN_PASSWORD_HASH` too (go back to step 1) — the hash is only valid for the pepper it
-was created with.
+| `ADMIN_USERNAME` | whatever username you want to log in with, e.g. `family_admin` — plain text, not hashed |
+| `ADMIN_PASSWORD_HASH` | the hash you copied above |
 
 ## 3. Add the new backend files
 
@@ -118,9 +126,9 @@ No frontend build changes or GitHub configuration are needed for this feature �
 ## Troubleshooting
 
 - **"Username or password is incorrect"** — double check for typos, and confirm
-  `PASSWORD_PEPPER` hasn't changed since the hash was generated (see step 2's warning).
+  `PASSWORD_PEPPER` hasn't changed since the hash was generated (see step 1's warning).
 - **"Missing ADMIN_USERNAME script property" / similar** — one of the three Script
-  Properties from step 2 isn't set yet.
+  Properties from steps 1–2 isn't set yet.
 - **Data doesn't show up on the site after a successful write** — the write itself bumps
   the cache version so this should be immediate; the admin form also calls
   `invalidateQueries` on the frontend after a successful submit specifically to handle
